@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com/gsi/ https://script.google.com https://script.googleusercontent.com; frame-src https://accounts.google.com/gsi/; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シジスル【サマリ確実実行アプリ：惣菜版】</title>
+  <link rel="icon" href="data:,">
+  <script src="oauth-return.js?v=1209-2256"></script>
+  <link rel="stylesheet" href="app.css?v=1209-2256">
+  <script defer src="config.js?v=1209-2256"></script>
+  <script defer src="login.js?v=1209-2256"></script>
+  <script defer src="bridge.js?v=1209-2256"></script>
+  <script defer src="mitsubachi.js?v=1209-2256"></script>
+  <script defer src="app.js?v=1209-2256"></script>
+  <script defer src="handlers.js?v=1209-2256"></script>
+</head>
+<body>
+
+<section id="sjLogin" class="sj-login" hidden aria-labelledby="sjLoginTitle">
+  <div class="sj-login-card" role="dialog" aria-modal="true" aria-labelledby="sjLoginTitle">
+    <h1 id="sjLoginTitle">シジスル【惣菜】</h1>
+    <p id="sjLoginLead">会社の Google アカウントでログインしてください。</p>
+    <div id="sjInApp" class="sj-inapp" role="alert" hidden></div>
+    <button type="button" id="sjLoginBtn" class="btn btn-accent sj-login-btn" disabled>ログインの準備中</button>
+    <p id="sjLoginHelp" class="sj-login-help" aria-live="polite"></p>
+  </div>
+</section>
+
+<div class="overlay" id="overlay"><div class="ov-card" id="overlayCard"></div></div>
+<div class="suggest" id="suggest"></div>
+<div id="cellMenu"></div>
+<div id="toast"></div>
+<div id="buildTag" style="position:fixed;left:10px;bottom:6px;font-size:.72rem;color:#94a3b8;z-index:60;background:rgba(255,255,255,.85);padding:1px 8px;border-radius:6px"></div>
+<div id="aiNote">生成物の作成にAIを利用しています。</div>
+
+<div id="learnMgr" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10005;justify-content:center;align-items:center">
+  <div style="background:#fff;border-radius:12px;max-width:780px;width:92%;max-height:82vh;overflow:auto;padding:1.2rem 1.4rem">
+    <div id="lmHead" style="display:flex;align-items:center;margin-bottom:.4rem;position:sticky;top:0;background:#fff;z-index:3;padding:.3rem 0">
+      <h3 style="margin:0">⚙ 学習の管理（この店舗・この部門）</h3>
+      <button data-sj-on="click:h0" class="btn btn-grey btn-sm" style="margin-left:auto">閉じる</button>
+    </div>
+    <p class="muted" style="margin:.2rem 0 .8rem">「毎回勝手に出てくる／消える」商品の原因はほぼここにあります。不要な学習は「解除」してください（次回の取込・計画作成から反映されます）。</p>
+    <div id="learnMgrBody">読み込み中...</div>
+  </div>
+</div>
+
+<div class="tabs" id="tabNav">
+  <button data-sj-on="click:h1" class="tab-btn active" id="tabUserBtn">店舗計画作成</button>
+  <button data-sj-on="click:h2" class="tab-btn po-only" id="tabAdminBtn">【管理者】データ取込</button>
+  <span class="sj-acct" id="sjAcct" hidden><span id="sjWho"></span><button type="button" class="btn btn-grey btn-sm" id="sjLogout">ログアウト</button></span>
+</div>
+
+<div class="card" id="panelUser">
+  <h2>シジスル【サマリ確実実行アプリ：惣菜版】</h2>
+  <div class="grid3" style="margin-bottom:1.2rem">
+    <div><label>地域区分</label>
+      <select data-sj-on="change:h3" id="selRegion">
+        <option value="" disabled selected>選択してください</option>
+        <option value="北関東">北関東</option><option value="首都圏">首都圏</option>
+      </select></div>
+    <div><label>対象店舗</label>
+      <select data-sj-on="change:h4" id="selStore" disabled><option value="" disabled selected>先に地域を選択</option></select></div>
+    <div><label>店舗規模（ロット基準）</label>
+      <select id="selScale"><option value="10">大 (10p)</option><option value="8" selected>中 (8p)</option><option value="6">小 (6p)</option></select></div>
+  </div>
+  <div class="box" style="margin-bottom:1rem">
+    <label>📋 企画の表示順（ドラッグで並び替え・店舗共通で記憶）</label>
+    <div id="promoSort" style="display:flex;flex-wrap:wrap;gap:.5rem"></div>
+  </div>
+  <div class="box" style="margin-bottom:1rem;display:flex;align-items:center;gap:.6rem">
+    <input type="checkbox" id="chkTeiban" style="width:18px;height:18px">
+    <label for="chkTeiban" style="margin:0">定番品を個別に出さず「別途指示書通り製造」の1行にまとめる</label>
+  </div>
+  <button data-sj-on="click:h5" class="btn btn-accent" id="btnStart" disabled>計画の編集・出力を開始</button>
+</div>
+
+<div class="card" id="panelAdmin" style="display:none">
+  <h2>管理者：データ取込</h2>
+  <p class="muted">マイドライブ上のスプレッドシートから最新のサマリー／カタログを取り込みます。<br>
+    <span style="color:#ef4444">※Excelは事前に「Googleスプレッドシート形式」に変換して保存したものを選択してください。</span></p>
+  <div class="grid2" style="margin-bottom:1rem">
+    <div><label>① 月次サマリー（計画）</label><select id="selSummaryFile"><option value="">ロード中...</option></select></div>
+    <div><label>② 商品カタログ（呼出番号表）</label><select id="selCatalogFile"><option value="">ロード中...</option></select></div>
+  </div>
+  <div class="box" style="margin-bottom:1rem">
+    <label>サマリーの有効データ最終行（任意）</label>
+    <input type="number" id="inpLastRow" placeholder="空欄=自動。過去月の残骸行がある場合のみ、当月データの最終行を指定" style="max-width:520px">
+    <p class="muted" style="margin:.4rem 0 0">サマリーに過去月の残骸行が下部に残っていると余計な商品を拾います。印刷範囲相当の最終行を指定すると確実です（当月のみのシートなら空欄でOK）。</p>
+  </div>
+  <button data-sj-on="click:h6" class="btn btn-accent" style="padding:.9rem 1.8rem;font-size:1.05rem">選択した2ファイルを取り込む</button>
+
+  <div class="box" style="margin-top:1.2rem">
+    <label>🔧 解析診断ログ</label>
+    <button data-sj-on="click:h7" class="btn btn-grey" style="padding:.5rem 1rem;font-size:.85rem">前回の取込ログを表示</button>
+    <pre class="log" id="logPre" style="display:none"></pre>
+  </div>
+
+  <div class="box" style="margin-top:1.2rem">
+    <label>🔎 取込済みカタログの検査（アプリが実際に見ているデータを直接検索）</label>
+    <p class="muted" style="margin:.2rem 0 .5rem">「候補に商品が出ない」「呼出番号が付かない」時はまずここで検索。件数0や「呼出なし」が多い場合は、カタログの再取込が必要です。</p>
+    <div style="display:flex;gap:.6rem;align-items:center">
+      <input data-sj-on="keydown:h8" type="text" id="inpCatQuery" placeholder="例: スパイス / カレー / 極み" style="max-width:320px">
+      <button data-sj-on="click:h9" class="btn btn-grey" style="padding:.5rem 1rem;font-size:.85rem;flex:none">検索</button>
+    </div>
+    <pre class="log" id="catInspectPre" style="display:none;margin-top:.6rem"></pre>
+  </div>
+
+  <div class="box" style="margin-top:1.2rem">
+    <label>🩺 保存データの診断（「保存したのに編集画面が初期化される」時の切り分け）</label>
+    <p class="muted" style="margin:.2rem 0 .5rem">アプリが実際に保存している計画データの中身を、隠れた不具合も含めてそのまま表示します。各週が「保存あり」なのに画面に出ない原因（データの分割保存の壊れ／日付の食い違い）を特定できます。</p>
+    <button data-sj-on="click:h10" class="btn btn-grey" style="padding:.5rem 1rem;font-size:.85rem">保存データを診断する</button>
+    <button data-sj-on="click:h11" class="btn btn-grey" style="padding:.5rem 1rem;font-size:.85rem;margin-left:.5rem">❌読み込めないデータを救出プレビュー</button>
+    <pre class="log" id="planInspectPre" style="display:none;margin-top:.6rem"></pre>
+    <div id="recoverRow" style="display:none;margin-top:.6rem;padding:.6rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px">
+      <div style="margin-bottom:.4rem">上の救出内容が「あなたの入れた商品」で正しければ復旧できます（<b>現在の内容は自動でバックアップ</b>してから書き戻すので安全です）。</div>
+      復旧する週番号: <input id="recoverWeeks" type="text" value="4,5" style="width:90px;display:inline-block">
+      <button data-sj-on="click:h12" class="btn btn-accent" style="padding:.45rem 1rem;font-size:.9rem;margin-left:.4rem">🛟 救出データで復旧する</button>
+    </div>
+  </div>
+
+  <hr style="border:0;border-top:1px solid var(--border);margin:1.6rem 0">
+  <h3>店舗学習データ（learned_settings）の流し込み</h3>
+  <p class="muted">旧PC版の <code>learned_settings_店舗名.json</code> の中身を貼り付けると学習を引き継げます。</p>
+  <div class="grid2" style="margin-bottom:.8rem">
+    <div><label>対象店舗</label><select id="selAdminStore"></select></div>
+    <div><label>学習JSON</label><textarea id="inpLearnedJson" rows="4" placeholder='{"teiban_products":[],"product_comments":{},"custom_corrections":{}}'></textarea></div>
+  </div>
+  <button data-sj-on="click:h13" class="btn btn-accent">この店舗に流し込む</button>
+
+  <hr style="border:0;border-top:1px solid var(--border);margin:1.6rem 0">
+  <h3>全店共通の学習（除外・一般名称・アウトパック）の流し込み</h3>
+  <p class="muted">旧PC版の <code>global_non_products.json</code> / <code>global_general_names.json</code> / <code>global_outpacks.json</code> の中身を貼り付け。1ファイルずつでも、まとめて1つのJSONにしてもOK（含まれるキーだけ取り込みます）。</p>
+  <div style="margin-bottom:.8rem">
+    <textarea id="inpGlobalJson" rows="4" placeholder='{"non_products":[...]}  または {"general_names":[...]}  または {"outpacks":[...]}'></textarea>
+  </div>
+  <button data-sj-on="click:h14" class="btn btn-accent">全店共通の学習を取り込む</button>
+</div>
+
+<div class="editor" id="editor">
+  <div class="ed-head">
+    <div>
+      <h2 style="margin:0" id="edTitle">週間計画エディタ</h2>
+      <div class="ed-nav">
+        <button data-sj-on="click:h15" class="btn btn-grey btn-sm">◀ 設定に戻る</button>
+        <button data-sj-on="click:h16" class="btn btn-grey btn-sm" id="btnTop" title="表のいちばん上へ">↑ TOP</button>
+        <label style="font-weight:700;font-size:.9rem;margin-left:.2rem">📅 月</label>
+        <select data-sj-on="change:h17" id="selMonth" style="font-weight:700;padding:.15rem .35rem;border-radius:6px;border:1px solid #94a3b8" title="表示・編集する月を切り替えます。過去月は当時の保存内容をそのまま表示します（再解析しません）。"></select>
+        <button data-sj-on="click:h18" class="btn btn-sm">◀ 前の週</button>
+        <span id="weekLabel" style="font-weight:700;font-size:1.02rem">第1週</span>
+        <button data-sj-on="click:h19" class="btn btn-sm">次の週 ▶</button>
+        <button data-sj-on="click:h20" class="btn btn-accent btn-sm w-only" style="font-weight:700">📤 この週を出力</button>
+        <button data-sj-on="click:h21" class="btn btn-grey btn-sm" id="btnUndo" title="元に戻す (Ctrl+Z)">↩ 元に戻す</button>
+        <button data-sj-on="click:h22" class="btn btn-grey btn-sm">＋ 行追加</button>
+        
+        <div class="dd" id="ddCopy">
+          <button data-sj-on="click:h23" class="btn btn-grey btn-sm" id="btnCopyMenu" aria-haspopup="menu" aria-expanded="false">📋 前週からコピー ▾</button>
+          <div class="dd-menu" role="menu">
+            <button data-sj-on="click:h24" type="button" role="menuitem">自店インプロ<small id="ddCopyNote1">前の週の自店インプロを、この週へ丸ごとコピー</small></button>
+            <button data-sj-on="click:h25" type="button" role="menuitem">月間特売<small id="ddCopyNote2">前の週の月間特売（月間厳選）を、この週へ丸ごとコピー</small></button>
+          </div>
+        </div>
+        <div class="dd" id="ddRebuild">
+          <button data-sj-on="click:h26" class="btn btn-grey btn-sm" id="btnRebuildMenu" aria-haspopup="menu" aria-expanded="false">🔄 作り直す ▾</button>
+          <div class="dd-menu" role="menu">
+            <button data-sj-on="click:h27" type="button" role="menuitem">月間特売を最新サマリーで取り直す<small>月間特売だけ。ほかの手入力は残る</small></button>
+            <button data-sj-on="click:h28" type="button" role="menuitem">この週を最新で作り直す<small>この週の手入力は消える（ほかの週はそのまま）</small></button>
+            <button data-sj-on="click:h29" type="button" role="menuitem">新番号表で作り直し<small>月間特売の数・自店インプロは前の週から引き継ぐ</small></button>
+          </div>
+        </div>
+        <button data-sj-on="click:h30" class="btn btn-sm po-only" style="background:#0f766e" title="以前「スプレッドシートに出力」で作った週間計画シートを読み戻して、編集画面に復元します（手入力した計画が消えた時の復旧用）">📥 出力から復元</button>
+        <button data-sj-on="click:h31" class="btn btn-sm w-only" style="background:#7c3aed" title="この週の日別シート（月〜日＋自店インプロ）を、各シート=1ページの1つのPDFにまとめます。先に「スプレッドシートに出力」してから押してください。">🖨️ 印刷用PDF</button>
+        <button data-sj-on="click:h32" class="btn btn-grey btn-sm" title="学習済みの内容を一覧・解除（毎回出てくる/消える の原因はここ）">⚙ 学習の管理</button>
+        <span class="muted" id="lotInfo"></span>
+        <span id="saveStatus" title="編集は手が止まって4秒後に自動で保存され、次回同じ月を開くと復元されます。混み合って保存できないときは、編集を画面に残したまま自動で送り直します"></span>
+        <span class="muted" id="acctInfo" title="実行中のGoogleアカウントと、学習を保存できるか（＝スプレッドシートの編集権限）／保存先スプレッドシート。学習がまた出る時の切り分け用。起動方法(デプロイ/ポータル)で保存先IDが変わらなければ、学習場所は同じです。"></span>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background:#e2efda"></span>平日</span>
+        <span><span class="sw" style="background:#ddebf7"></span>土</span>
+        <span><span class="sw" style="background:#fce4d6"></span>日・祝</span>
+        <span><span class="sw" style="background:#f4f6f8;border:1px solid #cbd5e1"></span>アウトパック(陳列のみ)</span>
+        <span>朝=<b style="color:#c2410c">橙</b>／追・夕=<b style="color:#b45309">◯×クリック切替・数字可</b>（数字はダブルクリックで×）／コメント欄の⬇結合で複数行を1つに</span>
+        <span>📋 コピペ: <b>ドラッグ・Shift＋クリック</b>で範囲 → <b>Ctrl+C</b>／<b>Ctrl+X</b> → 貼る先で <b>Ctrl+V</b>。日は<b>朝・追・夕の3マスで1つ</b>。<b>Delete</b>で消す（「＋」に戻る）</span>
+      </div>
+    </div>
+
+<div id="genDone" style="position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;z-index:10005;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;max-width:480px;width:92%;padding:1.6rem 1.4rem;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <div style="font-size:2rem">✅</div>
+    <h3 id="genDoneMsg" style="margin:.4rem 0 1.1rem"></h3>
+    <a id="genDoneLink" href="#" target="_blank" rel="noopener" class="btn btn-accent" style="display:inline-block;text-decoration:none;padding:.95rem 1.7rem;font-size:1.08rem">📄 スプレッドシートを開いて確認</a>
+    <button data-sj-on="click:h33" id="genDonePdf" type="button" class="btn btn-accent w-only" style="display:none;padding:.95rem 1.7rem;font-size:1.08rem;background:#7c3aed">🖨️ 印刷用PDFを作る</button>
+    <a id="genDoneSave" href="#" class="btn btn-grey btn-sm" style="display:none;text-decoration:none;margin-left:.5rem">💾 PDFを保存</a>
+    <p class="muted" id="genDoneNote" style="margin:.9rem 0 0">開いたスプレッドシートで内容を確認し、そのまま印刷・配布できます。</p>
+    <button data-sj-on="click:h34" class="btn btn-grey btn-sm" style="margin-top:1.1rem">閉じる</button>
+  </div>
+</div>
+  </div>
+  <div class="banner" id="bannerNoSave" style="display:none;background:#fee2e2;color:#991b1b;border:2px solid #ef4444;font-weight:700"></div>
+  <div class="banner banner-ok" id="bannerRestore" style="display:none"><span id="bannerRestoreMsg">💾 前回の編集内容を復元しました（この月の保存データ）。</span></div>
+  <div class="banner banner-warn" id="bannerWarn" style="display:none"></div>
+  
+  <div id="triagePanel" style="display:none;border:1px solid #fde68a;background:#fffbeb;border-radius:8px;padding:.6rem .9rem;margin-bottom:.8rem">
+    <div data-sj-on="click:h35" style="display:flex;align-items:center;gap:.7rem;cursor:pointer;flex-wrap:wrap">
+      <b>📖 読み取りの確認・学習　<span id="triageCount" style="color:#b45309">0</span> 件</b>
+      <span class="muted">チェックで選んで、扱いを選んで「適用」。理由に応じて店舗別／全店共通（部門別）に学習され、次回から自動適用</span>
+      <span id="triageArrow" style="margin-left:auto">▼ 開く</span>
+    </div>
+    <div id="triageBody" style="display:none;margin-top:.6rem">
+      <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.35rem .2rem;border-bottom:2px solid #fde68a">
+        <label style="display:flex;align-items:center;gap:.3rem;margin:0;font-weight:600;font-size:.82rem">
+          <input data-sj-on="change:h36" type="checkbox" id="triageAll" style="width:15px;height:15px">全選択
+        </label>
+        <span class="muted" id="triageSelCount">0件選択</span>
+        <select id="triageAction" style="width:auto;max-width:380px;padding:.3rem .5rem;font-size:.82rem">
+          <option value="">― 選択した項目の扱いを選ぶ ―</option>
+          <option value="keep">✔ 商品として使う（店内製造品・この店舗で学習）</option>
+          <option value="split">✂ 複数の商品に分割する（分割の仕方も学習）</option>
+          <option value="outpack">📦 アウトパック（陳列のみ・製造なし／全店・部門共通）</option>
+          <option value="store_exclude">🚫 この店では作らない（この店舗だけ除外）</option>
+          <option value="comment">💬 コメント・説明文＝商品でない（全店・部門共通）</option>
+          <option value="unit">📏 単位・価格の断片＝商品でない（全店・部門共通）</option>
+        </select>
+        <button data-sj-on="click:h37" class="btn btn-sm w-only" style="padding:.35rem .9rem">適用</button>
+      </div>
+      <div id="triageList" style="max-height:200px;overflow:auto"></div>
+    </div>
+  </div>
+  <div class="table-wrap" id="tblWrap">
+    <table id="tbl"><thead>
+      <tr id="hr1"><th rowspan="2" class="stk stk1">操作</th><th rowspan="2" class="stk stk2">分類</th><th rowspan="2" class="stk stk3">商品名</th><th rowspan="2">呼出</th><th rowspan="2">価格 / SKU</th><th rowspan="2">追加製造ルール／コメント</th></tr>
+      <tr id="hr2"></tr>
+    </thead><tbody id="tbody"></tbody></table>
+  </div>
+</div>
+
+</body>
+</html>
