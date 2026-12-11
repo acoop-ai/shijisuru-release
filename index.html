@@ -8,14 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>シジスル【サマリ確実実行アプリ：惣菜版】</title>
   <link rel="icon" href="data:,">
-  <script src="oauth-return.js?v=1209-2256"></script>
-  <link rel="stylesheet" href="app.css?v=1209-2256">
-  <script defer src="config.js?v=1209-2256"></script>
-  <script defer src="login.js?v=1209-2256"></script>
-  <script defer src="bridge.js?v=1209-2256"></script>
-  <script defer src="mitsubachi.js?v=1209-2256"></script>
-  <script defer src="app.js?v=1209-2256"></script>
-  <script defer src="handlers.js?v=1209-2256"></script>
+  <script src="oauth-return.js?v=1210-1407"></script>
+  <link rel="stylesheet" href="app.css?v=1210-1407">
+  <script defer src="config.js?v=1210-1407"></script>
+  <script defer src="login.js?v=1210-1407"></script>
+  <script defer src="bridge.js?v=1210-1407"></script>
+  <script defer src="mitsubachi.js?v=1210-1407"></script>
+  <script defer src="app.js?v=1210-1407"></script>
+  <script defer src="handlers.js?v=1210-1407"></script>
 </head>
 <body>
 
@@ -35,6 +35,15 @@
 <div id="toast"></div>
 <div id="buildTag" style="position:fixed;left:10px;bottom:6px;font-size:.72rem;color:#94a3b8;z-index:60;background:rgba(255,255,255,.85);padding:1px 8px;border-radius:6px"></div>
 <div id="aiNote">生成物の作成にAIを利用しています。</div>
+
+<button type="button" class="sj-gbtn" id="sjGuideBtn" aria-haspopup="dialog" aria-label="？ 利用ガイド" title="シジスル利用ガイド" hidden>？ <span class="long">利用ガイド</span></button>
+<button type="button" class="sj-gback" id="sjGuideBack" hidden>← 利用ガイドに戻る</button>
+<div class="sj-gov" id="sjGuide" role="dialog" aria-modal="true" aria-labelledby="sjGuideTitle" hidden>
+  <div class="sj-guide">
+    <div class="gbar"><h2 id="sjGuideTitle">シジスル利用ガイド</h2><button type="button" id="sjGuideTop" title="ガイドのいちばん上へ">↑ TOP</button><button type="button" id="sjGuideClose" title="ガイドを閉じて画面に戻る">← <span class="mid">画面へ</span>戻る</button></div>
+    <div class="gin"><nav id="sjGuideNav" aria-label="利用ガイドの目次"></nav><div class="gbody" id="sjGuideBody" tabindex="0"></div></div>
+  </div>
+</div>
 
 <div id="learnMgr" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10005;justify-content:center;align-items:center">
   <div style="background:#fff;border-radius:12px;max-width:780px;width:92%;max-height:82vh;overflow:auto;padding:1.2rem 1.4rem">
@@ -143,7 +152,7 @@
   <div class="ed-head">
     <div>
       <h2 style="margin:0" id="edTitle">週間計画エディタ</h2>
-      <div class="ed-nav">
+      <div class="ed-nav" id="edNav">
         <button data-sj-on="click:h15" class="btn btn-grey btn-sm">◀ 設定に戻る</button>
         <button data-sj-on="click:h16" class="btn btn-grey btn-sm" id="btnTop" title="表のいちばん上へ">↑ TOP</button>
         <label style="font-weight:700;font-size:.9rem;margin-left:.2rem">📅 月</label>
@@ -170,8 +179,8 @@
             <button data-sj-on="click:h29" type="button" role="menuitem">新番号表で作り直し<small>月間特売の数・自店インプロは前の週から引き継ぐ</small></button>
           </div>
         </div>
-        <button data-sj-on="click:h30" class="btn btn-sm po-only" style="background:#0f766e" title="以前「スプレッドシートに出力」で作った週間計画シートを読み戻して、編集画面に復元します（手入力した計画が消えた時の復旧用）">📥 出力から復元</button>
-        <button data-sj-on="click:h31" class="btn btn-sm w-only" style="background:#7c3aed" title="この週の日別シート（月〜日＋自店インプロ）を、各シート=1ページの1つのPDFにまとめます。先に「スプレッドシートに出力」してから押してください。">🖨️ 印刷用PDF</button>
+        <button data-sj-on="click:h30" class="btn btn-sm po-only" style="background:#0f766e" title="以前「📤 この週を出力」で作った週間計画シートを読み戻して、編集画面に復元します（手入力した計画が消えた時の復旧用）">📥 出力から復元</button>
+        <button data-sj-on="click:h31" class="btn btn-sm w-only" style="background:#7c3aed" title="この週の日別シート（月〜日＋自店インプロ）を、各シート=1ページの1つのPDFにまとめます。先に「📤 この週を出力」してから押してください。">🖨️ 印刷用PDF</button>
         <button data-sj-on="click:h32" class="btn btn-grey btn-sm" title="学習済みの内容を一覧・解除（毎回出てくる/消える の原因はここ）">⚙ 学習の管理</button>
         <span class="muted" id="lotInfo"></span>
         <span id="saveStatus" title="編集は手が止まって4秒後に自動で保存され、次回同じ月を開くと復元されます。混み合って保存できないときは、編集を画面に残したまま自動で送り直します"></span>

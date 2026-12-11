@@ -1,4 +1,4 @@
-// 自動で作った物（_dev/build_release.js・版 1209-2256）。index.html の on〜="…" を、CSP で動く形にした。手で直さない（直すのは index.html）。
+// 自動で作った物（_dev/build_release.js・版 1210-1407）。index.html の on〜="…" を、CSP で動く形にした。手で直さない（直すのは index.html）。
 // 原本と同じに: this＝その要素・event＝その出来事・false を返したら既定の動きを止める。
 (function () {
   var H = {

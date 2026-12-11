@@ -1,4 +1,4 @@
-  var UI_BUILD='1209-2256'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
+  var UI_BUILD='1210-1407'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
   var role = 'staff', planData = null, curWeek = 0, stores = [], region = '';
   // ★第44版: だれか・店・役割は窓口（doPost）が札から決め、ここで送る email・署名は窓口が上書きする（空のままでよい）
   var userEmail = '';
@@ -73,6 +73,7 @@
       }
     }
     loadStores();
+    guideInit(); // 第45版: 右上の「？ 利用ガイド」（ログインが済んでから出す）
     // 画面と窓口の版（窓口を貼り直し忘れたときに分かるように。止めない・赤くするのは管理者の画面だけ）
     document.getElementById('buildTag').textContent='画面 '+UI_BUILD+' / 窓口 確認中…';
     google.script.run
@@ -351,8 +352,8 @@
     var pre=document.getElementById('planInspectPre');
     pre.textContent='復旧中...'; pre.style.display='block';
     google.script.run.withSuccessHandler(function(r){
-      pre.textContent='✅ 復旧しました。\n  書き戻し先: '+r.target_key+'\n  復旧した週: 第'+r.replaced.join('・')+'週'+(r.not_found.length?('\n  ⚠見つからなかった週: '+r.not_found.join(',')):'')+'\n  バックアップ: '+r.backup_key+'（万一のときの取り消し用）\n\n【次】ユーザータブに戻り、店舗を選んで「計画の編集・出力を開始」で開き直すと、復旧した第'+r.replaced.join('・')+'週が表示されます。';
-      alert('復旧しました。ユーザータブに戻って計画を開き直して、第'+r.replaced.join('・')+'週をご確認ください。');
+      pre.textContent='✅ 復旧しました。\n  書き戻し先: '+r.target_key+'\n  復旧した週: 第'+r.replaced.join('・')+'週'+(r.not_found.length?('\n  ⚠見つからなかった週: '+r.not_found.join(',')):'')+'\n  バックアップ: '+r.backup_key+'（万一のときの取り消し用）\n\n【次】「店舗計画作成」のタブに戻り、店舗を選んで「計画の編集・出力を開始」で開き直すと、復旧した第'+r.replaced.join('・')+'週が表示されます。';
+      alert('復旧しました。「店舗計画作成」のタブに戻って計画を開き直して、第'+r.replaced.join('・')+'週をご確認ください。');
     }).withFailureHandler(function(e){ pre.textContent='復旧失敗: '+e.message; alert('復旧失敗: '+e.message); }).recoverBrokenWeeks(window._salvageKey, wk, userEmail, userSignature);
   }
   function importLearned(){
@@ -1140,11 +1141,11 @@
     if(!planData||!planData.weeks||!planData.weeks[curWeek]) return;
     if(READ_ONLY){ toast('本部のアカウントは見るだけです（印刷用PDFは店のアカウントで）'); return; }
     var wk=planData.weeks[curWeek];
-    if(skipConfirm!==true && !confirm('第'+wk.num+'週の日別シート（月〜日＋自店インプロ）を、1つの印刷用PDF（各シート＝1ページ）にまとめます。\n※先に「この週をスプレッドシートに出力」で最新のシートを作っておいてください。\n作成しますか？')) return;
+    if(skipConfirm!==true && !confirm('第'+wk.num+'週の日別シート（月〜日＋自店インプロ）を、1つの印刷用PDF（各シート＝1ページ）にまとめます。\n※先に「📤 この週を出力」で最新のシートを作っておいてください。\n作成しますか？')) return;
     showOverlay('印刷用PDFを準備中…');
     gs().withSuccessHandler(function(res){
       hideOverlay();
-      if(!res||(!res.pdf&&!res.url)){ alert('PDFを作成できませんでした。先に「この週をスプレッドシートに出力」してから実行してください。'); return; }
+      if(!res||(!res.pdf&&!res.url)){ alert('PDFを作成できませんでした。先に「📤 この週を出力」してから実行してください。'); return; }
       // 「前週が混ざる」不具合の切り分け用に、実際にPDFへ入ったシート名と版番号を表示する。
       // 期待＝この週の8枚だけ。別の週の名前が混じっていたら混入、枚数どおりならページ分割の問題。
       var sn=(res.sheets||[]).join(' / ');
@@ -1160,14 +1161,14 @@
   // 出力済みの週間計画シートを読み戻して編集画面に復元する（手入力が消えた時の復旧）
   function restoreFromOutput(){
     if(!planData||!planData.store_name) return;
-    if(!confirm('以前「スプレッドシートに出力」で作った週間計画シートを読み込んで、編集画面に復元します。\n（出力した週の計画が、いまの画面に上書きで戻ります）\nよろしいですか？')) return;
+    if(!confirm('以前「📤 この週を出力」で作った週間計画シートを読み込んで、編集画面に復元します。\n（出力した週の計画が、いまの画面に上書きで戻ります）\nよろしいですか？')) return;
     var run=function(){
     showOverlay('出力シートから復元しています...');
     readServer('restoreFromOutputSheets',[planData.store_name, planData.department, userEmail, userSignature],{
       title:'出力シートを読めませんでした', prefix:'復元エラー: ', retry:function(){ run(); }, ok:function(res){
       hideOverlay();
       if(!res||!res.weeks||!res.count){
-        alert('復元できる出力シート（○○_週間計画_第N週）が見つかりませんでした。\n一度も「スプレッドシートに出力」していない場合は復元できません。');
+        alert('復元できる出力シート（○○_週間計画_第N週）が見つかりませんでした。\n一度も「📤 この週を出力」していない場合は復元できません。');
         return;
       }
       pushUndoRaw();
@@ -1185,7 +1186,7 @@
       if(curWeek>=planData.weeks.length) curWeek=0;
       doPersist();        // 復元結果を保存データにも書き戻す（次回開いても復元済みに）
       renderWeek();
-      alert('出力シートから復元しました：'+restored.join('・')+'\n内容を確認し、必要なら「スプレッドシートに出力」で確定してください。');
+      alert('出力シートから復元しました：'+restored.join('・')+'\n内容を確認し、必要なら「📤 この週を出力」で確定してください。');
     } });
     };
     run();
@@ -2318,4 +2319,112 @@
       hideOverlay();
       alert('出力エラー: '+e.message);
     }).generateWeeklySheets(planData.store_name,planData,planData.department,wkNum,userEmail,userSignature);
+  }
+
+  // ===== 利用ガイド（第45版）=====
+  // 本文は窓口（Guide.gs）から。役割に合わない節は窓口が送らない。届いた本文は決まったタグと属性だけを残して組み直す（スクリプト・on〜 は残らない）。
+  // 左の目次と本文が連動。本文の札（data-go）を押すと、ガイドを閉じて画面のその場所へ行って光らせ、右上の「← 利用ガイドに戻る」で元の位置へ戻る。
+  var GUIDE_GO={ start:1, promo:1, admin:1, toolbar:1, triage:1, grid:1, learn:1 };
+  var GUIDE_NEED_ED={ toolbar:1, triage:1, grid:1, learn:1 };
+  var GUIDE_ALLOW={ SECTION:['id'], H3:['id'], H4:[], P:['class'], UL:['class'], OL:[], LI:[], STRONG:[], B:[], SMALL:[], BR:[], FIGURE:['class'],
+    BUTTON:['type','data-go','data-to','class'], SPAN:['class'], TABLE:['class'], THEAD:[], TBODY:[], TR:[], TH:['scope'], TD:[], DIV:['class'],
+    svg:['viewBox','role','aria-label'], g:['class'], rect:['x','y','width','height','rx','class'], text:['x','y','class'], tspan:['x','y','dy','class'],
+    path:['d','class'], circle:['cx','cy','r','class'], line:['x1','y1','x2','y2','class'], polygon:['points','class'] };
+  var guide={ loaded:false, busy:false, pre:null, last:null, backY:null, pin:'' };
+  function guideInit(){
+    var b=document.getElementById('sjGuideBtn'); if(!b || !b.hidden) return;
+    b.hidden=false; document.body.classList.add('sj-has-guide');
+    b.addEventListener('click', openGuide);
+    ['pointerenter','focus'].forEach(function(ev){ b.addEventListener(ev, prefetchGuide); }); // 押す前に受け取り始める（開く人にだけ・ログイン直後には呼ばない）
+    document.getElementById('sjGuideClose').addEventListener('click', closeGuide);
+    document.getElementById('sjGuideTop').addEventListener('click', function(){ guide.pin=''; document.getElementById('sjGuideBody').scrollTop=0; guideSpy(); });
+    document.getElementById('sjGuideBack').addEventListener('click', function(){ var y=guide.backY; openGuide(); if(y!=null && guide.loaded){ document.getElementById('sjGuideBody').scrollTop=y; guideSpy(); } });
+    document.getElementById('sjGuideBody').addEventListener('scroll', function(){ guideSpy(); }, { passive:true });
+    ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){ document.getElementById('sjGuideBody').addEventListener(ev, function(){ guide.pin=''; }, { passive:true }); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !document.getElementById('sjGuide').hidden){ e.stopPropagation(); closeGuide(); } }, true);
+  }
+  function guideFetch(){ return new Promise(function(ok,ng){ google.script.run.withSuccessHandler(ok).withFailureHandler(ng).getGuide(); }); }
+  function prefetchGuide(){ if(guide.pre || guide.loaded || guide.busy) return; guide.pre=guideFetch(); guide.pre.catch(function(){ /* 開くときに受け取り直す */ }); }
+  function sanitizeGuide(html){
+    var doc=new DOMParser().parseFromString('<div>'+String(html||'')+'</div>','text/html');
+    var SVG='http://www.w3.org/2000/svg';
+    function clean(node,out){
+      Array.prototype.forEach.call(node.childNodes, function(n){
+        if(n.nodeType===3){ out.appendChild(document.createTextNode(n.nodeValue)); return; }
+        if(n.nodeType!==1) return;
+        var isSvg=n.namespaceURI===SVG, name=isSvg?n.localName:n.tagName, allow=GUIDE_ALLOW[name];
+        if(!allow){ clean(n,out); return; }
+        var e=isSvg?document.createElementNS(SVG,name):document.createElement(name);
+        allow.forEach(function(a){
+          if(!n.hasAttribute(a)) return; var v=n.getAttribute(a);
+          if(a==='data-go' && !GUIDE_GO[v]) return;
+          if(a==='data-to' && !/^g-[a-z0-9-]+$/.test(v)) return;
+          if(a==='type' && v!=='button') return;
+          e.setAttribute(a,v);
+        });
+        clean(n,e); out.appendChild(e);
+      });
+    }
+    var frag=document.createDocumentFragment(); clean(doc.body.firstChild,frag); return frag;
+  }
+  function openGuide(){
+    guide.last=document.activeElement;
+    document.getElementById('sjGuideBack').hidden=true;
+    document.getElementById('sjGuide').hidden=false; document.getElementById('sjGuideClose').focus();
+    if(!guide.loaded && !guide.busy) loadGuide();
+  }
+  function closeGuide(){ document.getElementById('sjGuide').hidden=true; if(guide.last && guide.last.focus) guide.last.focus(); }
+  function loadGuide(){
+    var body=document.getElementById('sjGuideBody'); body.textContent=''; guide.busy=true;
+    var w=Mitsubachi.wait(body,{ text:'利用ガイドを読んでいます…', delay:BEE_HINT_MS, slowMs:BEE_SLOW_MS, slowText:BEE_SLOW_TEXT });
+    var p=guide.pre || guideFetch(); guide.pre=null;
+    p.catch(function(){ return guideFetch(); }).then(function(d){
+      w.end(); guide.busy=false; body.textContent='';
+      body.appendChild(sanitizeGuide(d && d.html));
+      document.getElementById('sjGuideTitle').textContent=(d && d.title) || 'シジスル利用ガイド';
+      var nav=document.getElementById('sjGuideNav'); nav.textContent='';
+      body.querySelectorAll('section').forEach(function(s,i){
+        var h=s.querySelector('h3'); if(!h) return; if(!s.id) s.id='g-'+i;
+        var a=document.createElement('a'); a.href='#'+s.id; a.setAttribute('data-g',s.id); a.textContent=h.textContent;
+        a.addEventListener('click', function(e){ e.preventDefault(); guideScroll(s); });
+        nav.appendChild(a);
+      });
+      body.querySelectorAll('button[data-go]').forEach(function(b){ b.addEventListener('click', function(){ guideJump(b.getAttribute('data-go')); }); });
+      body.querySelectorAll('button[data-to]').forEach(function(b){ b.addEventListener('click', function(){ var s=document.getElementById(b.getAttribute('data-to')); if(s) guideScroll(s); }); });
+      guide.loaded=true; guideSpy();
+    }).catch(function(e){
+      w.end(); guide.busy=false; body.textContent='';
+      Mitsubachi.error(body,{ title:'利用ガイドを開けませんでした', text:(e && e.message) || '通信を確かめて、もう一度お試しください。', retryLabel:'もう一度', onRetry:function(){ loadGuide(); }, size:'s64' });
+    });
+  }
+  function guideScroll(sec){ var body=document.getElementById('sjGuideBody'); guide.pin=sec.id; body.scrollTop=body.scrollTop+sec.getBoundingClientRect().top-body.getBoundingClientRect().top-8; guideSpy(); }
+  function guideSpy(){
+    var body=document.getElementById('sjGuideBody'), top=body.getBoundingClientRect().top+30, secs=body.querySelectorAll('section'), cur='';
+    secs.forEach(function(s){ if(s.getBoundingClientRect().top<=top) cur=s.id; });
+    if(!cur && secs.length) cur=secs[0].id;
+    if(body.scrollTop>0 && body.scrollTop+body.clientHeight>=body.scrollHeight-2){ var bb=body.getBoundingClientRect().bottom; secs.forEach(function(s){ if(s.getBoundingClientRect().top<bb-40) cur=s.id; }); } // いちばん下まで送ったら、見えている最後の節
+    if(guide.pin && document.getElementById(guide.pin)) cur=guide.pin;
+    document.getElementById('sjGuideNav').querySelectorAll('a').forEach(function(a){ a.setAttribute('aria-current', a.getAttribute('data-g')===cur?'true':'false'); });
+  }
+  // ガイドの札から画面のその場所へ。計画を開いていないのに表の所を選んだときは、計画を開くボタンへ案内する
+  function guideJump(go){
+    if(!GUIDE_GO[go] || (go==='admin' && document.body.getAttribute('data-role')!=='PO')) return; // 管理者の所は、管理者の画面だけ（窓口も管理者にしか答えない）
+    guide.backY=document.getElementById('sjGuideBody').scrollTop;
+    closeGuide();
+    var back=document.getElementById('sjGuideBack'); back.hidden=false;
+    var inEd=document.getElementById('editor').classList.contains('show');
+    if(GUIDE_NEED_ED[go] && !inEd){ go='start'; toast('先に「計画の編集・出力を開始」で計画を開きます'); }
+    if(go==='learn'){ openLearnMgr(); return; }
+    function land(id){
+      var t=document.getElementById(id); if(!t) return;
+      if(t.offsetParent===null && id==='triagePanel') t=document.getElementById('tblWrap');
+      var y=Math.max(0, window.scrollY+t.getBoundingClientRect().top-80); window.scrollTo(0,y);
+      t.classList.remove('sj-lit'); void t.offsetWidth; t.classList.add('sj-lit');
+    }
+    if(go==='start' || go==='promo' || go==='admin'){
+      var to=function(){ switchTab(go==='admin'?'admin':'user'); land(go==='start'?'btnStart':go==='promo'?'promoSort':'panelAdmin'); };
+      if(inEd) flushThen(function(){ exitEditorNow(); to(); }); else to(); // 計画を開いていたら、保存を書き終えてから戻る
+      return;
+    }
+    land(go==='toolbar'?'edNav':go==='triage'?'triagePanel':'tblWrap');
   }
