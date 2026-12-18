@@ -218,9 +218,9 @@
     .day-sep{border-right:2px solid #64748b !important}
     #tbl th:nth-child(5),#tbl td:nth-child(5){border-right:2px solid #64748b}
     /* イメージカラー: 広告=緑/52週=黄/指定インプロ=青/月間=紫/よりどり=黄緑/4時=赤/自店=白黒/定番=オレンジ */
-    tr.c-広告{background:#e8f5e9} tr.c-52週MD{background:#fff9c4} tr.c-定番上位単品{background:#ffe9d2}
-    tr.c-よりどり{background:#f3f8d4} tr.c-月間厳選{background:#f3e8ff} tr.c-指定インプロ{background:#dbeafe}
-    tr.c-自店インプロ{background:#fff} tr.c-４時の市{background:#fee2e2}
+    tr.c-広告{background:#e8f5e9;--rowbg:#e8f5e9} tr.c-52週MD{background:#fff9c4;--rowbg:#fff9c4} tr.c-定番上位単品{background:#ffe9d2;--rowbg:#ffe9d2}
+    tr.c-よりどり{background:#f3f8d4;--rowbg:#f3f8d4} tr.c-月間厳選{background:#f3e8ff;--rowbg:#f3e8ff} tr.c-指定インプロ{background:#dbeafe;--rowbg:#dbeafe}
+    tr.c-自店インプロ{background:#fff;--rowbg:#fff} tr.c-４時の市{background:#fee2e2;--rowbg:#fee2e2}
     /* 完了トースト */
     #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(10px);background:#134e4a;color:#fff;
       padding:.6rem 1.2rem;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:all .25s;z-index:10002;max-width:80vw}
@@ -230,8 +230,17 @@
     .tri-row:hover{background:#fef9e7}
     .tri-row input{width:15px;height:15px;flex:none}
     .tri-row .muted{flex:none}
-    tr.dim td{color:#94a3b8;background:#f4f6f8!important}
-    tr.dim td.cell-name{color:#64748b}
+    /* アウトパック（陳列のみ）の行（第46版）: 一律の灰色の塗りをやめ、その行の色と字を同じ割合で白へ寄せて薄くする（凡例の見本も同じ --op-fade）。
+       割合は outpack_look.js の FADE（出力と同じ1つの値）。下の brightness と color-mix の % は build.js がそこから書く（手で直さない）。
+       打っている間のマス・選んだマスは薄くしない（いつもの見た目＝見分けがつく）。消したマスの「＋」は自分の灰色のまま薄くなる。
+       操作の列（⇄ ほか）は押せる釦なので薄くしない（地の色だけ同じ割合で薄く） */
+    :root{--op-fade:invert(1) brightness(.7) invert(1)}
+    tr.dim td{background-color:inherit;filter:var(--op-fade)}
+    tr.dim td:focus-within,tr.dim td.sel-on{filter:none}
+    #tbl tr.dim td.stk1{filter:none;background-color:color-mix(in srgb,var(--rowbg,#fff) 70%,#fff)}
+    .op-fade{filter:var(--op-fade)}
+    .sw-op{display:inline-flex;border:1px solid #cbd5e1;border-radius:3px;overflow:hidden}
+    .sw-op i{font-style:normal;font-weight:600;background:#e8f5e9;color:#1e293b;padding:0 3px;line-height:14px}
 
     /* 縦型スピナー（朝・夕） */
     .lotwrap{display:flex;flex-direction:column;align-items:stretch}
@@ -276,7 +285,7 @@
     .tbox{position:relative}
     .tsz{visibility:hidden;pointer-events:none;font-size:.85rem;font-weight:400;line-height:1.4;font-family:inherit;padding:.1rem;white-space:pre-wrap;overflow-wrap:anywhere}
     .tbox>.txt-in{position:absolute;left:0;top:0;width:100%;height:100%}
-    #tbl td.tcell:focus-within{background-color:#fff !important} /* 打っている間は、マスいっぱいが白い欄（アウトパックの灰色の行でも） */
+    #tbl td.tcell:focus-within{background-color:#fff !important} /* 打っている間は、マスいっぱいが白い欄（アウトパックの薄い行でも・薄くしない） */
     td.cell-comment{padding-bottom:calc(.22rem + 18px)}  /* 下の「⬇結合・分離」の釦の分をあける（結合したコメントの字は、その上の上下まん中） */
     td.cell-comment>.merge-bar{position:absolute;left:.3rem;bottom:2px;margin:0;cursor:default}
     td.cell-comment[rowspan]{height:calc(2.8em + .2rem + .44rem + 18px)} /* 結合したコメントのマスは、いつも2行以上の高さ */

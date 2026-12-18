@@ -1,4 +1,4 @@
-  var UI_BUILD='1210-1407'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
+  var UI_BUILD='1218-1301'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
   var role = 'staff', planData = null, curWeek = 0, stores = [], region = '';
   // ★第44版: だれか・店・役割は窓口（doPost）が札から決め、ここで送る email・署名は窓口が上書きする（空のままでよい）
   var userEmail = '';
@@ -468,7 +468,50 @@
     }
   }
 
-  function isDim(row){ if(row.instore) return false; if(row.outpack) return true; return (["広告","月間厳選","よりどり"].indexOf(row.category)!==-1 && !(row.call_no||'').trim()); }
+  // アウトパック（陳列のみ）の見た目の決まりと薄さ（第46版）: 出力（店に渡る計画書）と同じ1つの部品。直すのは outpack_look.js（build.js がここへ入れる）
+/*<outpack-look>*/
+/* アウトパック（陳列のみ）の見た目（第46版）— 画面と出力（店に渡る計画書）で同じ決まり・同じ薄さ。
+ * 直すのはこのファイルだけ。build.js が コード.gs と index.html の両方へ、このまま入れる（画面の CSS の薄さも FADE から作る）。
+ * 純粋な関数だけ（Node・GAS・ブラウザで同じに動く）。 */
+var OutpackLook = (function () {
+  'use strict';
+  // 番号表に無い（呼出が空の）品を、はじめから薄くする分類（engine.js の OUTPACK_CATEGORIES と同じ・試験でそろえる）
+  var CATS = ["広告", "月間厳選", "よりどり"];
+  // 色を白へ寄せる割合（その行の地の色と字の色を、同じ割合で）。
+  // 0.3＝商品名の字が地に対して 4.5:1 を保てる、いちばん薄い値（印刷・白黒でも読める）。0.45 だと 3.2:1 で、印刷すると読みにくい
+  var FADE = 0.3;
+
+  // その行を薄くするか。人が ⇄ で決めた印（instore・outpack）が先。
+  // 印の無い行は、番号表に無い（呼出が空の）広告・月間厳選・よりどりの品（名前の無い行・店内製造品と覚えた名前は薄くしない）
+  function isDim(row, learnedInstore) {
+    if (!row) return false;
+    if (row.instore) return false;
+    if (row.outpack) return true;
+    if (!row.name || CATS.indexOf(row.category) === -1 || String(row.call_no == null ? "" : row.call_no).trim()) return false;
+    return !(learnedInstore && learnedInstore.indexOf(row.name) !== -1);
+  }
+
+  // 色（#RRGGBB）を白へ FADE だけ寄せる（形の違う字はそのまま返す）。使う色は十数色なので、一度出した答えを覚える（出力は数千マス）
+  var memo = {};
+  function fade(hex) {
+    var key = String(hex == null ? "" : hex);
+    if (Object.prototype.hasOwnProperty.call(memo, key)) return memo[key];
+    var m = /^#([0-9a-fA-F]{6})$/.exec(key);
+    if (!m) return hex;
+    var n = parseInt(m[1], 16), out = "#";
+    [16, 8, 0].forEach(function (s) {
+      var c = (n >> s) & 255;
+      c = Math.round(c + FADE * (255 - c));
+      out += (c < 16 ? "0" : "") + c.toString(16);
+    });
+    return (memo[key] = out.toUpperCase());
+  }
+
+  return { CATS: CATS, FADE: FADE, isDim: isDim, fade: fade };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = OutpackLook;
+/*</outpack-look>*/
+  function isDim(row){ return OutpackLook.isDim(row, planData && planData.learned_instore); }
   function normName(s){ return String(s||'').normalize('NFKC').replace(/[（(][^）)]*[）)]/g,'').replace(/\s+/g,''); }
 
   // ---- Undo ----
@@ -1284,10 +1327,12 @@
       fail:function(e,c){ alert('⚠ 学習を保存できませんでした（'+((e&&e.message)||e)+'）。\n画面の表示は変わっていますが、次回には残りません。少し待ってから、同じ操作をもう一度してください。'); }
     });
   }
+  // 店内製造品（インストア）にする: 同じ名前の行は全部（人が足した行・複製した行も＝押した行が必ず替わる・第46版）。
+  // 夕・追の初めの値を入れるのは、薄い見た目（アウトパック）から戻る行だけ（ほかの分類の同じ名前の行の数は替えない・第46版）
   function applyKeepCore(name,batch){
     planData.weeks.forEach(function(w){ w.rows.forEach(function(r){
-      if(r.name===name&&!r.user_added){ r.instore=true; r.outpack=false;
-        r.days.forEach(function(dd){ if(dd.is_active){ var ev=dd.evening.val; var evOn=(ev==='◯'||ev==='○'||parseInt(ev,10)>0);
+      if(r.name===name){ var wasDim=isDim(r); r.instore=true; r.outpack=false;
+        if(wasDim) r.days.forEach(function(dd){ if(dd.is_active){ var ev=dd.evening.val; var evOn=(ev==='◯'||ev==='○'||parseInt(ev,10)>0);
           if(!evOn){ dd.evening.val=parseInt(dd.morning.val,10)||0; dd.evening.is_modified=true; }
           if(dd.follow===''||dd.follow===undefined) dd.follow='×'; } }); }
     });});
@@ -1297,9 +1342,10 @@
     batch.unlearn_outpacks.push(name); // アウトパック学習と排他
     batch._n++;
   }
+  // アウトパック（陳列のみ）にする: 同じ名前の行は全部（人が足した行・複製した行も・第46版）
   function applyOutpackCore(name,batch){
     planData.weeks.forEach(function(w){ w.rows.forEach(function(r){
-      if(r.name===name&&!r.user_added){ r.outpack=true; r.instore=false;
+      if(r.name===name){ r.outpack=true; r.instore=false;
         r.days.forEach(function(dd){ if(dd.is_active){ dd.follow=''; dd.evening.val=0; dd.evening.is_modified=true; } }); }
     });});
     planData.learned_instore=(planData.learned_instore||[]).filter(function(x){return x!==name;});
@@ -2045,7 +2091,7 @@
   function parseEveningText(t){ t=String(t==null?'':t).trim().normalize('NFKC'); var n=t.match(/\d+/); if(n&&parseInt(n[0],10)>0) return parseInt(n[0],10); if(/[◯○oO〇]/.test(t)) return '◯'; return 0; }
   // 値の書き方（打つのと貼るのは同じ）。touched＝人が直した印（販売の無い週でも行を消さない）
   function setName(row,v){ row.name=v; row.touched=true; }
-  function setCallNo(row,v){ row.call_no=v; row.outpack=false; row.instore=false; row.touched=true; saveCorrection(row); }
+  function setCallNo(row,v){ row.call_no=v; row.outpack=false; row.touched=true; saveCorrection(row); } // 店内製造品の印（instore）は残す＝呼出を消しても、人が ⇄ で戻した色のまま（第46版）
   function setPrice(row,v){ row.price=v; row.touched=true; saveCorrection(row); }
   function setCommentAt(ri,v){
     var rows=planData.weeks[curWeek].rows, map=computeCommentSpans(rows), a=ri;
