@@ -525,7 +525,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
 
   // 再描画の直前に、表内のフォーカス中の入力を確定(blur→onchange発火)して planData へ反映する。
   // 入力途中（特にIME変換中）に行複製・追加・並べ替え等でフル再描画が走ると、まだ確定していない値が
-  // 消えて見える対策（2026-09-03 三田さん報告「編集中に即座に戻る／行コピー時に崩れる」）。
+  // 消えて見える対策（2026-09-03 PO の報告「編集中に即座に戻る／行コピー時に崩れる」）。
   function commitActive(){
     try{ var a=document.activeElement; if(a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA') && a.closest && a.closest('#tbody')) a.blur(); }catch(e){}
   }
@@ -617,7 +617,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
   function rerenderRow(ri){
     // ★作り直す前に編集中の入力欄を確定させる。確定前に行を差し替えると、切り離された古い入力欄の
     //   change が後から発火し、古い値をデータへ書き戻す（画面とデータが食い違い、後の再描画で化ける）。
-    //   2026-09-14 三田さん報告「にぎり盛合せ百合を選んだのに、他の作業をしていたら にぎり に戻った」。
+    //   2026-09-14 PO の報告「にぎり盛合せ百合を選んだのに、他の作業をしていたら にぎり に戻った」。
     commitActive();
     var wk=planData.weeks[curWeek];
     var tb=document.getElementById('tbody');
@@ -888,7 +888,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
   // ★保存待ち・保存中の変更を「書き終えてから」次へ進む関所。画面を離れる・店舗を開き直す・月を切り替える前に必ず通す。
   //   以前は保存を開始するだけで完了を待たず、しかも保存中なら即時保存そのものを飛ばしていた。そのため書き終わる前に
   //   開き直すと古い保存を読み込み、手で直した商品名・呼出番号・価格が元に戻り、次の自動保存でそのまま上書きされていた
-  //   （2026-09-15 三田さん報告「TOPに戻って入り直すと、直した商品名・SKU・金額が元に戻る」）。
+  //   （2026-09-15 PO の報告「TOPに戻って入り直すと、直した商品名・SKU・金額が元に戻る」）。
   var persistWaiters=[], flushPendingOverlay=false;
   function resolvePersistWaiters(ok){ var ws=persistWaiters.splice(0); ws.forEach(function(f){ try{ f(ok); }catch(e){} }); }
   function flushPersist(cb){
@@ -928,7 +928,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
   }
   // 企画の並び順＝設定画面で並べ替えた promoOrder が正（週の組み立て buildWeekRows と同じ順）。未知の企画は末尾。
   // ★以前は既定順を書き写した固定配列 CATEGORY_ORDER を使っており、設定で「指定インプロ→月間厳選」に並べ替えた店では、
-  //   前週からコピーした月間特売が指定インプロより前（既定の位置）に入っていた（2026-09-15 三田さん報告・実ブラウザで再現）。
+  //   前週からコピーした月間特売が指定インプロより前（既定の位置）に入っていた（2026-09-15 PO の報告・実ブラウザで再現）。
   function catRank(c){
     var order=(promoOrder&&promoOrder.length)?promoOrder:DEFAULT_PROMO;
     var i=order.indexOf(c); if(i>=0) return i;
@@ -1015,7 +1015,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
     }
   }
   function copyInstorePromoFromPrev(){ copyCategoryFromPrev('自店インプロ','自店インプロ'); }
-  // 月間特売＝カテゴリ '月間厳選'。自店インプロ以上に固定的なので前週データをそのまま引き継ぐ（三田さん要望 2026-07）。
+  // 月間特売＝カテゴリ '月間厳選'。自店インプロ以上に固定的なので前週データをそのまま引き継ぐ（PO の要望 2026-07）。
   function copyMonthlySpecialFromPrev(){ copyCategoryFromPrev('月間厳選','月間特売'); }
   // ※月をまたぐ境界週の「広告・４時の市」は、読み込み時にサーバー(autoCarryPrevMonthBoundary)が前月保存から
   //   自動反映。月間特売は engine 側で前月欄を非表示。自店インプロは手動（前週コピー）。＝手動の引き継ぎボタンは廃止。
@@ -1088,7 +1088,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
   function pushUndoRaw(){ undoStack.push(JSON.stringify(planData.weeks)); if(undoStack.length>30) undoStack.shift(); updateUndoBtn(); }
 
   // 「最新番号表で作り直す＋前週(第1週なら前月)の月間特売・自店インプロを引き継ぐ」ワンクリック版。
-  // 三田さん運用(2026-07-24): 1〜3週目を旧番号表で発行済み→4週目以降を新番号表で作りつつ、月間特売の
+  // PO の運用(2026-07-24): 1〜3週目を旧番号表で発行済み→4週目以降を新番号表で作りつつ、月間特売の
   // 計画数と自店インプロ全情報だけは前週から引き継ぎたい。作り直し(新番号表)＋2カテゴリ引継ぎを一括で行う。
   function rebuildKeepFixed(){
     if(!planData||!planData.weeks||!planData.weeks[curWeek]) return;
@@ -1548,7 +1548,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
     // ★フォーカスしただけでは候補パネルを開かない。
     //   以前は onfocus で開いていたため、商品名セルを「クリックしただけ」で 380x300px の
     //   パネルが下の行に覆いかぶさり、次に触れたセルへの1クリックが候補選択として吸われて
-    //   商品名が無言で置き換わっていた（2026-09-09 三田さん報告「計画数の編集中に粒あん/ミックスが消えた」）。
+    //   商品名が無言で置き換わっていた（2026-09-09 PO の報告「計画数の編集中に粒あん/ミックスが消えた」）。
     //   候補は「名前を打っている＝置き換えたい時」だけ出す。
     ta.onblur=function(){ scheduleHideSuggest(); };
     ta.onchange=function(){ if(!ta.isConnected) return; setName(row, ta.value); schedulePersist(); };
@@ -1563,7 +1563,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
   }
   (function(){
     // 候補パネル上にマウスがある間は閉じない（スクロール・選択操作でtextareaの
-    // フォーカスが外れても消えないようにする。2026-07-14 三田さん報告
+    // フォーカスが外れても消えないようにする。2026-07-14 PO の報告
     // 「フィルタ内を探そうにも上下するだけでホバーが消える」対策）。
     var panel=document.getElementById('suggest');
     panel.addEventListener('mouseenter',function(){ suggestHover=true; clearTimeout(suggestHideTimer); });
@@ -1578,7 +1578,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
     var qn=normName(q);
     // 全マスタを走査してランク付け（前方一致→出現位置が早い順）。
     // 旧実装は名前順の先頭12件で打ち切っていたため、「カレー」で「スパイス薫る ロースカツカレー」等
-    // 後方の商品が永遠に候補に出なかった（2026-07-14 三田さん報告）。
+    // 後方の商品が永遠に候補に出なかった（2026-07-14 PO の報告）。
     var scored=[];
     for(var i=0;i<master.length;i++){
       var m=master[i];
