@@ -173,7 +173,7 @@
     .ed-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.3rem;gap:.5rem;flex-wrap:wrap;flex:0 0 auto}
     .ed-nav{display:flex;gap:.26rem;align-items:center;margin-top:.26rem;flex-wrap:wrap}
     .btn-sm{padding:.3rem .62rem;font-size:.8rem}
-    /* ヘッダ圧縮（2026-09-04 三田さん要望: メイン表を大きく）*/
+    /* ヘッダ圧縮（2026-09-04 PO の要望: メイン表を大きく）*/
     #edTitle{font-size:1.05rem;line-height:1.25;margin:0}
     #selMonth{width:auto;min-width:184px;max-width:264px;font-size:.82rem}
     #triagePanel{padding:.4rem .7rem !important;margin-bottom:.3rem !important;flex:0 0 auto}
