@@ -1,4 +1,4 @@
-  var UI_BUILD='1218-1301'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
+  var UI_BUILD='1227-2134'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
   var role = 'staff', planData = null, curWeek = 0, stores = [], region = '';
   // ★第44版: だれか・店・役割は窓口（doPost）が札から決め、ここで送る email・署名は窓口が上書きする（空のままでよい）
   var userEmail = '';
