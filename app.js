@@ -1,4 +1,4 @@
-  var UI_BUILD='0101-1552'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
+  var UI_BUILD='0101-1625'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
   var role = 'staff', planData = null, curWeek = 0, stores = [], region = '';
   // ★第44版: だれか・店・役割は窓口（doPost）が札から決め、ここで送る email・署名は窓口が上書きする（空のままでよい）
   var userEmail = '';
@@ -1475,7 +1475,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = OutpackLoo
       ['【店舗】分割の学習（元テキスト）','store','split_rules',ov.store.split_sources],
       ['【店舗】呼出・価格の手修正','store','custom_corrections',ov.store.correction_names],
       ['【店舗】定番上位単品','store','teiban_products',ov.store.teiban_names],
-      ['【店舗】商品コメント','store','product_comments',ov.store.comment_names],
       ['【全店・部門】コメント・説明文（商品でない）','global','non_products',ov.global.non_products],
       ['【全店・部門】単位・価格の断片（商品でない）','global','units',ov.global.units],
       ['【全店・部門】アウトパック（陳列のみ）','global','outpacks',ov.global.outpacks],
