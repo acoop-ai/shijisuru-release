@@ -1,4 +1,4 @@
-  var UI_BUILD='0101-1518'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
+  var UI_BUILD='0101-1552'; // build.js が自動で刻印する（コード.gs 側と照合して貼り替え漏れを検知）
   var role = 'staff', planData = null, curWeek = 0, stores = [], region = '';
   // ★第44版: だれか・店・役割は窓口（doPost）が札から決め、ここで送る email・署名は窓口が上書きする（空のままでよい）
   var userEmail = '';
@@ -206,9 +206,16 @@
   function loadDriveFiles(){
     google.script.run.withSuccessHandler(function(files){
       var s=document.getElementById('selSummaryFile'), c=document.getElementById('selCatalogFile');
-      s.innerHTML='<option value="">-- 選択 --</option>'; c.innerHTML='<option value="">-- 選択 --</option>';
-      files.forEach(function(f){
-        [s,c].forEach(function(sel){ var o=document.createElement('option'); o.value=f.id; o.text=f.name+' ('+f.updated+')'; sel.appendChild(o); });
+      // ★第49版: 名前で見分けた物（サマリー／番号表）を先頭の組に。ほかのファイルが増えても探さずに選べる
+      [[s,'summary','サマリー'],[c,'catalog','呼出番号表']].forEach(function(x){
+        x[0].innerHTML='<option value="">-- 選択 --</option>';
+        [[x[2],true],['ほかのスプレッドシート（新しい順）',false]].forEach(function(grp){
+          var list=files.filter(function(f){ return (f.kind===x[1])===grp[1]; });
+          if(!list.length) return;
+          var g=document.createElement('optgroup'); g.label=grp[0];
+          list.forEach(function(f){ var o=document.createElement('option'); o.value=f.id; o.text=f.name+' ('+f.updated+')'; g.appendChild(o); });
+          x[0].appendChild(g);
+        });
       });
       var ls=LS.get('pref_sfile'), lc=LS.get('pref_cfile');
       if(ls) s.value=ls; if(lc) c.value=lc;
